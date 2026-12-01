@@ -1,10 +1,10 @@
 const saveKey = 'seraphina-v1';
-const saveVersion = 1;
+const saveVersion = 2;
 const slots = ['weapon','armor','ring','amulet'];
 const isRecord = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 
 function normalizeProgress(raw, strict = false) {
-  if (!isRecord(raw) || (raw.saveVersion !== undefined && raw.saveVersion !== saveVersion)) {
+  if (!isRecord(raw) || (raw.saveVersion !== undefined && raw.saveVersion !== 1 && raw.saveVersion !== saveVersion)) {
     throw new Error('Формат сохранения не поддерживается.');
   }
   if (strict && !['gold','xp','open','power'].every(key => Object.prototype.hasOwnProperty.call(raw,key))) {
@@ -37,7 +37,15 @@ function normalizeProgress(raw, strict = false) {
     if (loot.some(item => item.slot === slot && item.id === id)) equipped[slot] = id;
     else if (strict) throw new Error('Экипированный предмет отсутствует в инвентаре.');
   }
-  return {...raw, saveVersion, gold:int(raw.gold,0), xp:int(raw.xp,0), open:int(raw.open,0,4),
+  if (strict && raw.medals !== undefined && !isRecord(raw.medals)) throw new Error('Неверный журнал кампании.');
+  const medals = {};
+  if (isRecord(raw.medals)) {
+    for (const [id,score] of Object.entries(raw.medals)) {
+      if (isExpeditionId(id) && Number.isInteger(score) && score >= 1 && score <= 3) medals[id] = score;
+      else if (strict) throw new Error('Неверная запись в журнале кампании.');
+    }
+  }
+  return {...raw, saveVersion, medals, gold:int(raw.gold,0), xp:int(raw.xp,0), open:int(raw.open,0,4),
     power:int(raw.power,1), armor:int(raw.armor,1), core:int(raw.core,1), rank:int(raw.rank,0,5),
     shards:int(raw.shards,0), aether:int(raw.aether,1), relic:int(raw.relic,1,5),
     skills:Array.from({length:4},(_,i) => int(raw.skills?.[i],1)), loot, equipped};

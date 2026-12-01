@@ -50,7 +50,7 @@ function lootUI() {
     card.style.borderColor = itemColors[item.rarity-1];
     icon.className = 'articon';
     icon.style.backgroundPosition = itemIcons[item.slot]*100/6 + '% 0';
-    title.textContent = (item.boss ? 'Реликвия Архонта · ' : '')+
+    title.textContent = (item.title ? item.title+' · ' : item.boss ? 'Реликвия Архонта · ' : '')+
       rarityNames[item.rarity-1]+' · '+slotNames[item.slot] + (upgrade ? ' +'+upgrade : '');
     stats.textContent = 'АТК +'+item.attack+' · HP +'+item.hp;
     card.append(icon,title,stats);
@@ -71,7 +71,7 @@ function lootUI() {
       }),upgrade >= 5 || p.shards < cost),
       itemButton('Разобрать · +'+item.rarity+' оск.', () => changeInventory(() => {
         if (p.equipped[item.slot] === item.id) return;
-        if ((item.boss || item.rarity >= 3 || upgrade) && !confirm('Разобрать ценный предмет?')) return;
+        if ((item.boss || item.title || item.rarity >= 3 || upgrade) && !confirm('Разобрать ценный предмет?')) return;
         p.shards += item.rarity;
         p.loot = p.loot.filter(x => x.id !== item.id);
       }),equipped)

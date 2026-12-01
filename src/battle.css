@@ -59,3 +59,68 @@
 }
 #lootBag article {gap:5px}
 #lootBag article button {margin:0}
+.dispatch {
+  min-height:240px;
+  display:flex;
+  align-items:end;
+  border:1px solid #c5a36d;
+  background:linear-gradient(90deg,#1d1429 10%,#251935e8 40%,#25193544 76%),
+    url('../aether-ruins.png') center 53% / cover;
+}
+.dispatch-copy {padding:clamp(16px,4vw,36px)}
+.dispatch small {color:#ebc490}
+.dispatch h2 {margin:5px 0;font-size:clamp(30px,7vw,58px);line-height:1.04}
+.dispatch p {margin:10px 0}
+#continueExpedition,#nextMission {background:linear-gradient(#725239,#3c2540);border-color:#ffe0a6}
+.expedition-selectors {display:flex;gap:12px;flex-wrap:wrap;margin:20px 0 12px}
+.expedition-selectors label {flex:1;min-width:min(100%,210px)}
+.expedition-selectors select {
+  display:block;width:100%;margin-top:5px;padding:8px;
+  font:inherit;background:#21182d;color:#f5dbad;border:1px solid #ad8b59;
+}
+.expedition-brief {
+  padding:12px 16px;border-inline-start:2px solid #bd995e;
+  background:#21182d;
+}
+.expedition-brief h3 {margin:0 0 4px;color:#edce9a}
+.expedition-brief p {margin:0;line-height:1.48}
+#expeditionRoutes {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:12px}
+#expeditionRoutes button {margin:0;padding:9px 3px;font-size:clamp(11px,3vw,16px)}
+#expeditionRoutes [aria-pressed=true] {border-color:#f8d68e;background:#59404f}
+#expeditionObjective {font-size:14px;min-height:2em}
+#expeditionMissions {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:6px}
+#expeditionMissions button {margin:0;min-height:62px;text-align:left;padding:8px;line-height:1.25}
+#expeditionMissions small {display:block;margin-top:4px}
+#legacyCampaign {margin-top:20px;border-top:1px solid #7d664c;padding-top:12px}
+#legacyCampaign summary {cursor:pointer;color:#e3c18c}
+#battlecontrols #retreat {font-size:12px;min-width:0}
+#fieldObjective,#battleIntel,.foeCaption {
+  position:absolute;z-index:5;pointer-events:none;background:#221731e8;
+  color:#f6d69d;border:1px solid #9f7d56;padding:2px 6px;font-size:clamp(9px,1.8vw,13px);
+}
+#fieldObjective {left:2%;top:3%;max-width:38%}
+#battleIntel {left:50%;top:14%;transform:translateX(-50%);color:#ffc19d;white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis}
+#arena.bosswave #battleIntel {top:27%}
+.foeCaption {top:34%;transform:translateX(-50%);text-align:center;line-height:1.15;max-width:24%}
+.caption0 {left:67%}
+.caption1 {left:87%}
+.combatNumber.healing {color:#b9ef91}
+#arena[data-region=forest] {background-image:linear-gradient(#123f3077,#24232722),url('../aether-ruins.png')}
+#arena[data-region=city] {background-image:linear-gradient(#2c3b5775,#140f1d44),url('../aether-ruins.png')}
+#arena[data-region=citadel] {background-image:linear-gradient(#3c192879,#26182722),url('../aether-ruins.png')}
+#arena[data-region=astral] {background-image:linear-gradient(#30206855,#48276e44),url('../aether-ruins.png')}
+@media (max-width:520px) {
+  #campaign {padding:10px}
+  #expeditionRoutes {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .dispatch {min-height:180px}
+  .foeCaption {top:30%}
+  #fieldObjective {max-width:32%}
+  #battlecontrols {gap:2px}
+  #battlecontrols button {padding-inline:4px;min-width:28px}
+}
+nav {grid-template-columns:repeat(4,minmax(0,1fr))}
+nav button {min-width:0}
+@media (max-width:520px) {
+  nav {gap:4px}
+  nav button {font-size:clamp(10px,3vw,13px)}
+}
