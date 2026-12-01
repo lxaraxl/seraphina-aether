@@ -1,0 +1,61 @@
+#battle [hidden] {display:none!important}
+#battlecontrols {align-items:center}
+#battleChapter {margin-inline:8px auto;font-size:clamp(11px,2.4vw,16px)}
+#battlecontrols button {margin:0;min-width:40px;padding-inline:7px}
+#arena .fighter {animation:none;transition:none}
+#arena .fighter canvas,#guardianArt canvas {
+  position:absolute;bottom:0;left:50%;height:100%;width:auto;
+  transform-origin:center bottom;pointer-events:none;
+}
+#arena .sprite-ready > svg,#guardian {display:none}
+#guardianArt {left:4%;bottom:21%;width:32%;height:67%;opacity:1}
+#hero,#enemy,#enemyTwo {bottom:20%}
+#hero {left:19%;height:41%}
+#enemy {right:23%;height:34%}
+#enemyTwo {right:4%;height:34%}
+#arena.bosswave #enemy {right:19%;height:38%}
+#ehp,#ehpTwo {top:43%;width:12%;height:9px}
+#ehp {right:26.5%}
+#ehpTwo {right:7.5%}
+#arena #barrier {left:17%;width:26%;bottom:18%;height:47%;opacity:0}
+#arena.warded #barrier {opacity:1}
+#arena.guarded #hero {filter:drop-shadow(0 0 4px #f0c77b)}
+#arena #bossIntro.show {animation:none}
+#arena.bossrage #bossHUD {border-color:#e05a69}
+.combatNumber {
+  position:absolute;z-index:8;pointer-events:none;white-space:nowrap;
+  color:#ff8078;font:bold italic clamp(12px,3vw,34px) Georgia;
+  text-shadow:0 2px 3px #160c20,1px 0 #160c20,-1px 0 #160c20;
+}
+.combatNumber.critical,.combatNumber.blocked {color:#ffd47d}
+.combatNumber.incoming {color:#ffd3cd}
+#battle #actions .ready {box-shadow:inset 0 0 0 1px #ffecad,0 0 8px #f5bb61}
+#battle .healthinfo {min-width:0}
+#battle.expanded {
+  padding:max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right))
+    max(4px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+  justify-content:safe center;
+}
+#battle.expanded #arena {width:100%;flex-shrink:0}
+#battle.expanded #actions {max-width:330px;justify-self:end}
+#battle.expanded #log {margin:5px 8px;font-size:13px}
+@media (orientation:landscape) and (max-height:520px) {
+  #battle.expanded #arena {height:58dvh}
+  #battle.expanded #actions {max-width:245px}
+  #battle.expanded #actions button {aspect-ratio:auto}
+  #battle.expanded #actions .articon {width:32px}
+  #battle.expanded #actions small {min-height:0}
+  #battle.expanded .battleportrait {width:43px}
+}
+#arena:not(.fallback) .scene {display:none}
+#arena {background-size:cover}
+#battlecontrols button[aria-pressed=true] {border-color:#f1d497}
+#battle.expanded {max-width:none;margin:0}
+#battle.expanded .battlehud {flex-shrink:0}
+.inventoryFilters {display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+.inventoryFilters select {
+  border:1px solid #bc9d67;background:#2c223a;color:#ffe7b9;
+  min-height:36px;font:inherit;padding-inline:5px;
+}
+#lootBag article {gap:5px}
+#lootBag article button {margin:0}
