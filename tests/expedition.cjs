@@ -15,6 +15,7 @@ const {chromium} = require('playwright');
   try {
     await page.addInitScript(() => { Math.random = () => .5; });
     await page.goto(process.env.GAME_URL || 'http://127.0.0.1:3000/');
+    await page.getByRole('button',{name:'Играть гостем',exact:true}).click();
     await page.getByRole('heading',{name:'Клятва Эфира'}).waitFor();
     assert.equal(await page.locator('#expeditionRoutes button').count(),6);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

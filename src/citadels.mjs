@@ -2,6 +2,7 @@ import {apiOrigin} from './online-config.mjs';
 import {rooms, currencies, roles, skins, decor, titles, frames} from './citadel-data.mjs';
 
 const menu = $('aetherMenu');
+const game = $('gameApp');
 const dialog = $('aetherDialog');
 const panel = $('aetherPanel');
 const notice = $('aetherNotice');
@@ -12,6 +13,7 @@ const date = value => new Date(value).toLocaleString('ru-RU',{dateStyle:'medium'
 const read = (storage,key) => { try { return storage.getItem(key); } catch { return null; } };
 const write = (storage,key,value) => { try { value===null?storage.removeItem(key):storage.setItem(key,value); } catch {} };
 let token = read(sessionStorage,'aether-session');
+const entryLink=new URLSearchParams(location.hash.slice(1));
 let status, currentPanel, own, order, localConflict, revision, requestVersion=0, syncTimer, syncToken;
 let selectedRoom=0;
 let lite = read(localStorage,'aether-lite')==='1' || navigator.connection?.saveData;
@@ -121,7 +123,7 @@ async function api(path,method='GET',data) {
 }
 async function connection() {
   if (!apiOrigin) {
-    onlineLabel.textContent='Гостевой режим · Сервер не подключён · v0.14.0';
+    onlineLabel.textContent='Сервер аккаунтов не подключён · v0.14.0';
     return;
   }
   try {
@@ -132,12 +134,29 @@ async function connection() {
     onlineLabel.textContent='Сервер недоступен · v0.14.0';
   }
 }
+function enterGame(focus=true) {
+  if (!game.hidden) return;
+  menu.hidden=true;
+  game.hidden=false;
+  if (!active && !busy) view(0);
+  window.scrollTo(0,0);
+  if (focus && !dialog.open) $('gameNav').querySelector('button').focus({preventScroll:true});
+}
+function returnToEntry() {
+  game.hidden=true;
+  menu.hidden=false;
+  write(sessionStorage,'aether-guest',null);
+  if (active && !paused) togglePause();
+  window.scrollTo(0,0);
+}
 function setToken(value) {
   token=value;
   write(sessionStorage,'aether-session',value);
+  if (value) write(sessionStorage,'aether-guest',null);
   if (!value) {
     own=null; order=null; revision=undefined; localConflict=null;
     clearTimeout(syncTimer);
+    returnToEntry();
   }
 }
 const originalSave=save;
@@ -191,18 +210,20 @@ function applyCloud() {
   show('account');
 }
 
-const labels={login:'Вход в Эфир',register:'Создать аккаунт',forgot:'Восстановление пароля',resend:'Подтверждение почты',reset:'Новый пароль',account:'Аккаунт',order:'Ордены Эфира',citadel:'Цитадель',profile:'Карточка рыцаря',news:'Вести Эфира',feedback:'Сообщить об ошибке',campaign:'Серверный поход'};
+const labels={login:'Вход в Эфир',register:'Создать аккаунт',forgot:'Восстановление пароля',resend:'Подтверждение почты',reset:'Новый пароль',account:'Аккаунт',order:'Ордены Эфира',citadel:'Цитадель',profile:'Карточка рыцаря',news:'Вести Эфира',feedback:'Сообщить об ошибке',campaign:'Серверный поход',settings:'Настройки'};
 let linkToken;
 async function show(name) {
   const version=++requestVersion;
   currentPanel=name;
   $('aetherDialogTitle').textContent=labels[name];
+  restorePreferences();
   panel.replaceChildren();
   notice.textContent='';
   if (!dialog.open) dialog.showModal();
   try {
     if (['login','register','forgot','resend','reset'].includes(name)) authPanel(name);
     if (name==='feedback') feedback();
+    if (name==='settings') panel.append($('aetherPreferences'));
     if (name==='news') await newsPanel(version);
     if (name==='account') await accountPanel(version);
     if (name==='profile') await profilePanel(version);
@@ -216,7 +237,8 @@ async function show(name) {
     if (version!==requestVersion) return;
     if (error.status===401 && token) {
       setToken(null);
-      await show(name);
+      await show('login');
+      notice.textContent='Сессия истекла. Войдите снова.';
     } else if (name==='citadel') {
       order=null;
       citadelPanel();
@@ -243,7 +265,12 @@ function authPanel(mode) {
     if (mode==='login') {
       setToken(result.token); own=result.profile;
       try { await readCloud(); } catch (error) { onlineLabel.textContent=error.message; }
-      await show('account');
+      enterGame();
+      if (localConflict) await show('account');
+      else {
+        dialog.close();
+        $('gameNav').querySelector('button').focus({preventScroll:true});
+      }
     } else notice.textContent=result.message;
   });
   submit.querySelector('button').disabled=!apiOrigin;
@@ -251,7 +278,7 @@ function authPanel(mode) {
 }
 async function accountPanel(version) {
   if (!token) {
-    panel.append(node('p','Вы играете гостем. Кампания сохраняется на этом устройстве.'),controls(button('Войти',()=>show('login')),button('Регистрация',()=>show('register'))));
+    panel.append(node('p','Вы играете гостем. Кампания сохраняется на этом устройстве.'),controls(button('Войти',()=>show('login')),button('Регистрация',()=>show('register')),button('Выйти в меню',()=>{returnToEntry();dialog.close();},active||busy)));
     return;
   }
   const sessions=await api('/sessions');
@@ -259,7 +286,7 @@ async function accountPanel(version) {
   panel.append(node('p',own?.knight||'Ваш аккаунт'),controls(
     button('Проверить облачное сохранение',async()=>{await readCloud();await show('account');}),
     button('Отправить прогресс в облако',async()=>{if (revision===undefined) revision=0;await upload();notice.textContent='Прогресс сохранён в облаке.';},Boolean(localConflict)||incompatibleSave),
-    button('Выйти',async()=>{await api('/auth/logout','POST',{});setToken(null);await show('account');})
+    button('Выйти',async()=>{await api('/auth/logout','POST',{});setToken(null);dialog.close();},active||busy)
   ));
   if (localConflict) panel.append(card('Две версии прогресса',
     'Облачная копия от '+date(localConflict.updated)+' · заданий '+Object.keys(localConflict.progress.medals||{}).length+
@@ -272,9 +299,9 @@ async function accountPanel(version) {
   panel.append(details('Активные сессии',...sessions.map(info=>card(info.current?'Текущее устройство':'Другое устройство',date(info.created)+' · '+info.device,
     button('Завершить сессию',async()=>{
       await api('/sessions','POST',{id:info.id});
-      if (info.current) setToken(null);
-      await show('account');
-    })))));
+      if (info.current) {setToken(null);dialog.close();}
+      else await show('account');
+    },info.current&&(active||busy))))));
 }
 const newsLabels={news:'Новости',update:'Обновление',event:'Событие',gift:'Подарок',admin:'Объявление',maintenance:'Технические работы'};
 async function newsPanel(version) {
@@ -662,8 +689,12 @@ async function prepare() {
       await connection();
       if (token&&status) {
         try {
+          const identity=token;
           own=await api('/me');
+          if (preparation!==preparationId || identity!==token) return;
+          if (!entryLink.has('verify') && !entryLink.has('reset')) enterGame(false);
           await readCloud();
+          if (localConflict && !game.hidden && !dialog.open) await show('account');
           if (localConflict) onlineLabel.textContent='Обнаружены две версии сохранения. Откройте «Аккаунт».';
         } catch (error) {
           if (error.status===401) setToken(null);
@@ -676,16 +707,24 @@ async function prepare() {
     $('aetherLoading').hidden=true;
   } catch {
     if (preparation!==preparationId) return;
-    stage.textContent='Не удалось загрузить часть графики. Кампания доступна ниже.';
+    stage.textContent='Не удалось загрузить часть графики. Можно повторить загрузку или открыть игру.';
     retry.hidden=false;
   } finally {clearInterval(ticker);}
 }
 document.querySelectorAll('[data-panel]').forEach(element=>element.onclick=()=>show(element.dataset.panel));
 $('aetherClose').onclick=()=>dialog.close();
-dialog.addEventListener('close',()=>{requestVersion++;});
+function restorePreferences() {
+  const preferences=$('aetherPreferences');
+  const home=$('aetherPreferenceHome');
+  if (preferences.parentElement!==home) home.append(preferences);
+}
+dialog.addEventListener('close',()=>{requestVersion++;restorePreferences();});
 $('aetherRetry').onclick=prepare;
-$('guestPlay').onclick=()=>{ if (!active) view(0); $('gameNav').scrollIntoView(); };
-$('menuSettings').onclick=()=>{ if (!active) view(3); $('settings').scrollIntoView(); };
+$('guestPlay').onclick=()=>{
+  setToken(null);
+  write(sessionStorage,'aether-guest','1');
+  enterGame();
+};
 $('aetherLite').checked=Boolean(lite);
 document.documentElement.classList.toggle('aether-lite',Boolean(lite));
 $('aetherLite').onchange=()=>{
@@ -706,8 +745,9 @@ setInterval(()=>{
   if (thread) void thread.reload().catch(()=>{});
 },8000);
 audioSettings();
+const link=entryLink;
+if (!token && !link.has('reset') && !link.has('verify') && read(sessionStorage,'aether-guest')==='1') enterGame(false);
 void prepare();
-const link=new URLSearchParams(location.hash.slice(1));
 if (link.has('reset')||link.has('verify')) {
   const verify=link.has('verify');
   linkToken=link.get(verify?'verify':'reset');
