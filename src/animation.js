@@ -1,23 +1,34 @@
 const atlases = {};
-for (const [family, counts] of Object.entries({
+const atlasSizes = {
   seraphina:{idle:8,run:8,attack:7},
   aether:{idle:8,charge:6,attack:8,shield:6,ultimate:12},
   enemy:{idle:8,charge:6,attack:8,hit:6,death:8},
   archon:{idle:6,charge:6,attack:6,hit:6,death:6}
-})) {
-  atlases[family] = {};
-  for (const [mode, count] of Object.entries(counts)) {
-    const image = new Image();
-    const url = family+'-'+mode+'.png';
-    image.onload = () => {
-      if (image.naturalWidth % count === 0) atlases[family][mode] =
-        {image,count,width:image.naturalWidth/count,height:image.naturalHeight};
-      else console.warn('Некорректная ширина атласа',url);
-    };
-    image.onerror = () => console.warn('Не удалось загрузить атлас',url);
-    image.src = url;
+};
+const atlasPending = new Map();
+
+function loadBattleAtlases() {
+  const requests = [];
+  for (const [family, counts] of Object.entries(atlasSizes)) {
+    const bank = atlases[family] ||= {};
+    for (const [mode, count] of Object.entries(counts)) {
+      if (bank[mode]) continue;
+      const url = family+'-'+mode+'.png';
+      if (!atlasPending.has(url)) {
+        const image = new Image();
+        image.src = url;
+        const request = image.decode().then(() => {
+          if (!image.naturalWidth || image.naturalWidth % count !== 0) throw new Error('Некорректная ширина атласа: '+url);
+          bank[mode] = {image,count,width:image.naturalWidth/count,height:image.naturalHeight};
+        }).finally(() => atlasPending.delete(url));
+        atlasPending.set(url,request);
+      }
+      requests.push(atlasPending.get(url));
+    }
   }
+  return Promise.all(requests);
 }
+void loadBattleAtlases().catch(() => {});
 const effects = [];
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const guardianArt = document.createElement('span');

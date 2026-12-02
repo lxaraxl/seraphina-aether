@@ -372,10 +372,11 @@ async function orderPanel(version) {
   const {guild,role}=order;
   if (!guild) {
     const results=node('div','','aether-grid');
+    panel.append(node('h3','Рейтинг Орденов'));
     async function search(q='') {
       const rows=await api('/orders?q='+encodeURIComponent(q));
       if (version!==requestVersion) return;
-      results.replaceChildren(...rows.map(g=>card(symbols[g.crest]+' '+g.name,g.description,
+      results.replaceChildren(...rows.map(g=>card(symbols[g.crest]+' '+g.name,g.description,node('p','Слава · '+g.glory),
         button(g.open?'Вступить':'Подать заявку',()=>guildAction('apply',{guild:g.id})))));
       if (!rows.length) results.append(node('p','Ордены не найдены.'));
     }
@@ -410,6 +411,11 @@ async function orderPanel(version) {
     return card(member.nickname,roles[member.role],controls(...actions));
   });
   const recruitment=details('Участники · '+order.members.length,grid(...memberList));
+  if (role>=4) recruitment.append(details('Устав и набор',form('Сохранить устав',[
+    ['description','Описание','textarea',guild.description],
+    ['crest','Герб','select',guild.crest,symbols.map((x,i)=>[i,x])],
+    ['open','Открытый набор','checkbox',guild.open]
+  ],data=>guildAction('charter',{...data,crest:Number(data.crest),open:data.open==='on'}))));
   if (role>=3) recruitment.append(form('Пригласить',[['login','Логин рыцаря или адрес @aether','text']],data=>guildAction('invite',data)),
     ...order.requests.map(r=>card(r.nickname,'Заявка на вступление',controls(
       button('Принять',()=>guildAction('accept-apply',{target:r.id})),button('Отклонить',()=>guildAction('reject-apply',{target:r.id}))))));
@@ -512,6 +518,7 @@ function profileCard(player) {
     node('p',titles.find(t=>t[0]===player.title)?.[1]||'Звание не выбрано'));
   if (player.created) caption.append(node('p','В Эфире с '+date(player.created)));
   if (player.guild) caption.append(node('p','Орден · '+player.guild.name));
+  if (player.favorites?.length) caption.append(node('p','Избранное · '+player.favorites.map(code=>titles.find(t=>t[0]===code)?.[1]).filter(Boolean).join(' · ')));
   if (player.stats) caption.append(node('p','Серверный уровень '+player.stats.level+' · побед '+player.stats.wins+' · разломов '+player.stats.rifts));
   if (player.level) caption.append(node('p','Уровень '+player.level+' · выполнено заданий '+player.completed));
   box.append(frame,caption);
@@ -532,7 +539,7 @@ async function profilePanel(version) {
   const preview=profileCard({...profile,level:level(),completed:Object.keys(p.medals).length});
   panel.append(preview);
   const collection=new Set(profile.collection);
-  panel.append(details('Звания и достижения',grid(...titles.map(([id,name,condition])=>{
+  panel.append(details('Звания и достижения',grid(...titles.filter(([id,,,hidden])=>!hidden||collection.has(id)).map(([id,name,condition])=>{
     const earned=collection.has(id);
     const result=card(name,(earned?'Открыто':local.includes(id)&&token?'Отмечено в локальной кампании':'Закрыто')+' · '+condition);
     if (earned) result.classList.add('aether-award');
@@ -544,20 +551,25 @@ async function profilePanel(version) {
   }))));
   if (!token) return;
   panel.append(button('Серверный поход',()=>show('campaign')));
+  const available=[['','Нет'],...titles.filter(t=>collection.has(t[0])).map(t=>t.slice(0,2))];
   const edit=form('Сохранить профиль',[
     ['nickname','Никнейм','text',profile.nickname],
     ['avatar','Аватар','select',profile.avatar,[[0,'Серафина'],[1,'Врата'],[2,'Архонт']]],
     ['background','Фон','select',profile.background,[[0,'Сумерки'],[1,'Аметист'],[2,'Лазурь']]],
     ['frame','Рамка','select',profile.frame,frames.filter(f=>!f[3]||collection.has(f[3])).map(f=>f.slice(0,2))],
-    ['title','Звание','select',profile.title,[['','Без звания'],...titles.filter(t=>collection.has(t[0])).map(t=>t.slice(0,2))]]
+    ['title','Звание','select',profile.title,[['','Без звания'],...available.slice(1)]],
+    ...Array.from({length:3},(_,i)=>['favorite'+i,'Избранное достижение '+(i+1),'select',profile.favorites?.[i]||'',available])
   ],async data=>{
-    await api('/me','POST',{...data,avatar:Number(data.avatar),background:Number(data.background)});
+    const {favorite0,favorite1,favorite2,...fields}=data;
+    const favorites=[favorite0,favorite1,favorite2].filter(Boolean);
+    await api('/me','POST',{...fields,favorites,avatar:Number(data.avatar),background:Number(data.background)});
     await show('profile');
     notice.textContent='Профиль сохранён.';
   });
   edit.oninput=()=>{
-    const values=Object.fromEntries(new FormData(edit));
-    const card=profileCard({...profile,...values,level:level(),completed:Object.keys(p.medals).length});
+    const {favorite0,favorite1,favorite2,...values}=Object.fromEntries(new FormData(edit));
+    const favorites=[favorite0,favorite1,favorite2].filter(Boolean);
+    const card=profileCard({...profile,...values,favorites,level:level(),completed:Object.keys(p.medals).length});
     panel.firstElementChild.replaceWith(card);
   };
   panel.append(edit);
@@ -619,7 +631,9 @@ function audioSettings() {
   });
 }
 
+let preparationId=0;
 async function prepare() {
+  const preparation=++preparationId;
   const retry=$('aetherRetry');
   const progress=$('aetherProgress');
   const stage=$('aetherStage');
@@ -633,11 +647,12 @@ async function prepare() {
   try {
     const art=lite?'assets/gates-lite.webp':'assets/gates.webp';
     const paths=[art,'seraphina-idle.png','aether-ruins.png'];
-    await Promise.all(paths.map(async path=>{
+    await Promise.all([loadBattleAtlases(),...paths.map(async path=>{
       const img=new Image();
       img.src=path;
       await img.decode();
-    }));
+    })]);
+    if (preparation!==preparationId) return;
     menu.querySelector('.aether-art').style.backgroundImage='url('+art+')';
     progress.value=1;
     stage.textContent=incompatibleSave?'Сохранение защищено от перезаписи.':'Локальное сохранение проверено.';
@@ -656,9 +671,11 @@ async function prepare() {
         }
       }
     } else await connection();
+    if (preparation!==preparationId) return;
     progress.value=3;
     $('aetherLoading').hidden=true;
   } catch {
+    if (preparation!==preparationId) return;
     stage.textContent='Не удалось загрузить часть графики. Кампания доступна ниже.';
     retry.hidden=false;
   } finally {clearInterval(ticker);}

@@ -97,8 +97,9 @@ function publicProfile(a) {
   if (!a) fail(404,'Рыцарь не найден.');
   const guild = get('SELECT orders.id,orders.name FROM orders JOIN members ON guild=orders.id WHERE account=?',a.id);
   const collection = all('SELECT award FROM awards WHERE account=? ORDER BY created',a.id).map(r=>r.award);
+  const favorites = all('SELECT award FROM favorites WHERE account=? ORDER BY award',a.id).map(r=>r.award);
   const stats = get("SELECT wins,rifts,collected,json_extract(progress,'$.xp') xp FROM verified_campaign WHERE account=?",a.id);
-  return {stats:stats?{wins:stats.wins,rifts:stats.rifts,collected:stats.collected,level:Math.min(100,1+Math.floor(stats.xp/100))}:null,id:a.id,knight:a.login+'@aether',nickname:a.nickname,created:a.created,avatar:a.avatar,background:a.background,frame:a.frame,title:a.title,guild,collection};
+  return {favorites,stats:stats?{wins:stats.wins,rifts:stats.rifts,collected:stats.collected,level:Math.min(100,1+Math.floor(stats.xp/100))}:null,id:a.id,knight:a.login+'@aether',nickname:a.nickname,created:a.created,avatar:a.avatar,background:a.background,frame:a.frame,title:a.title,guild,collection};
 }
 function refreshAwards(a) {
   const member = membership(a.id);
@@ -106,13 +107,16 @@ function refreshAwards(a) {
   const verified = get('SELECT * FROM verified_campaign WHERE account=?',a.id);
   const medals = verified ? Object.keys(JSON.parse(verified.progress).medals) : [];
   const story = medals.filter(id=>id.split('-')[1]==='0');
+  const archonLevel=Number(env.AETHER_ARCHON_LEVEL)||5;
+  const patrols=get("SELECT count(*) n FROM claims WHERE account=? AND code LIKE 'daily:%'",a.id).n;
   const eligible = {
+    'quiet-watch':patrols>=7,
     'first-light':story.filter(id=>Number(id.split('-')[0])<8).length>=56,
     knight:story.length>=280,
     rifts:verified?.rifts>=100,
     undying:verified?.wins>=1000,
     heritage:verified?.collected>=50,
-    archon:member?.role===5 && orderLevel(guild.xp)>=5,
+    archon:member?.role===5 && orderLevel(guild.xp)>=archonLevel,
     veteran:now()-a.created>=365*day,
     pioneer:(env.AETHER_PIONEERS||'').split(',').includes(a.login.toLowerCase())
   };
@@ -179,6 +183,12 @@ function operations(a,b) {
       record(guild,a,'Основание Ордена');
       break;
     }
+    case 'charter':
+      rank(4);
+      check(integer(b.crest,0,5),'Выберите герб.');
+      run('UPDATE orders SET description=?,crest=?,open=? WHERE id=?',text(b.description,300),b.crest,Number(b.open===true),id);
+      record(id,a,'Изменение устава');
+      break;
     case 'apply': {
       check(!m,'Вы уже состоите в Ордене.');
       const guild = destination();
@@ -451,6 +461,7 @@ async function route(req) {
     check(Object.hasOwn(currencies,currency) && integer(amount,1,100),'Награда не настроена.');
     check(run('INSERT OR IGNORE INTO claims VALUES(?,?)',a.id,'news:'+entry.id).changes,'Награда уже получена.');
     addBalance('wallet',a.id,currency,amount);
+    if (entry.reward.award==='ember') run('INSERT OR IGNORE INTO awards VALUES(?,?,?)',a.id,'ember',now());
     const member=membership(a.id);
     if (member) record(member.guild,a,'Награда события · '+entry.title);
     return {message:'Награда добавлена в кошелёк.'};
@@ -497,13 +508,20 @@ async function route(req) {
     const frame = frames.find(row=>row[0]===b.frame);
     const nickname = text(b.nickname,32);
     check(frame && (!frame[3]||unlocked.has(frame[3])) && (b.title===''||unlocked.has(b.title)),'Предмет профиля ещё закрыт.');
+    const favorites=b.favorites===undefined?publicProfile(a).favorites:b.favorites;
+    check(Array.isArray(favorites) && favorites.length<=3 && new Set(favorites).size===favorites.length &&
+      favorites.every(code=>unlocked.has(code)),'Выберите до трёх открытых достижений.');
     check(nickname.length>=2 && integer(b.avatar,0,2) && integer(b.background,0,2),'Проверьте настройки профиля.');
     run('UPDATE accounts SET nickname=?,frame=?,title=?,avatar=?,background=? WHERE id=?',nickname,b.frame,b.title,b.avatar,b.background,a.id);
+    run('DELETE FROM favorites WHERE account=?',a.id);
+    for (const favorite of favorites) run('INSERT INTO favorites VALUES(?,?)',a.id,favorite);
     return publicProfile(account(a.id));
   });
   if (path==='/orders' && method==='GET') {
     const term = text(query.get('q'),40).normalize('NFKC').toLowerCase();
-    return all('SELECT id,name,crest,description,open,xp FROM orders WHERE instr(name_key,?)>0 ORDER BY xp DESC,name LIMIT 40',term);
+    return all(`SELECT orders.id,name,crest,description,open,xp,coalesce(amount,0) glory FROM orders
+      LEFT JOIN balances ON balances.guild=orders.id AND currency='glory'
+      WHERE instr(name_key,?)>0 ORDER BY glory DESC,xp DESC,name LIMIT 40`,term);
   }
   if (path==='/order' && method==='GET') return orderState(a);
   if (path==='/order' && method==='POST') {

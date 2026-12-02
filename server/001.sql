@@ -94,3 +94,8 @@ CREATE TABLE IF NOT EXISTS verified_campaign (
  wins INTEGER NOT NULL CHECK(wins>=0), rifts INTEGER NOT NULL CHECK(rifts>=0),
  collected INTEGER NOT NULL CHECK(collected>=0), last_battle INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS favorites (
+ account TEXT NOT NULL REFERENCES accounts ON DELETE CASCADE,
+ award TEXT NOT NULL, PRIMARY KEY(account,award),
+ FOREIGN KEY(account,award) REFERENCES awards(account,award) ON DELETE CASCADE
+);

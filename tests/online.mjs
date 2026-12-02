@@ -82,6 +82,8 @@ try {
   await act('apply',{guild},B);
   assert.equal((await api('/order','GET',null,A)).requests[0].id,second.profile.id);
   await act('accept-apply',{target:second.profile.id});
+  await act('charter',{description:'Проверенный устав',crest:2,open:true});
+  await act('charter',{description:'Подмена',crest:1,open:false},B,403);
   for (const who of [A,B]) {
     const {clues}=await act('patrol',{},who);
     await act('daily',{answer:'wrong'},who,400);
@@ -90,6 +92,7 @@ try {
   }
   await act('weekly',{},B);
   await act('weekly',{},A,400);
+  assert.equal((await api('/orders','GET',null,B))[0].glory,14);
   await act('purchase',{item:'moon-banner'},B,403);
   const purchase=await act('purchase',{item:'moon-banner'});
   assert.equal(purchase.treasury.shards,20);
@@ -112,10 +115,11 @@ try {
   assert.equal((await api('/order','GET',null,B)).role,5);
   const unlocked=await api('/me','GET',null,A);
   assert.ok(unlocked.collection.includes('pioneer'));
-  await api('/me','POST',{nickname:'Первый',title:'pioneer',frame:'crimson',avatar:1,background:2},A);
+  await api('/me','POST',{nickname:'Первый',title:'pioneer',frame:'crimson',avatar:1,background:2,favorites:['pioneer']},A);
   const badge=await api('/profile?id='+first.profile.id);
   assert.equal(badge.title,'pioneer');
   assert.equal(badge.frame,'crimson');
+  assert.deepEqual(badge.favorites,['pioneer']);
   await api('/me','POST',{nickname:'Первый',title:'legend',frame:'eternity',avatar:1,background:2},A,400);
   if (process.env.GAME_URL) {
     const {chromium}=createRequire(import.meta.url)('playwright');
@@ -143,10 +147,11 @@ try {
     } finally {await browser.close();}
   }
   const stamp=Date.now();
-  await writeFile(news,JSON.stringify([{id:'stable-gift',type:'gift',title:'Тестовый подарок',body:'Разовая награда',date:new Date(stamp-2000),reward:{currency:'crystals',amount:3}}]));
+  await writeFile(news,JSON.stringify([{id:'stable-gift',type:'gift',title:'Тестовый подарок',body:'Разовая награда',date:new Date(stamp-2000),reward:{currency:'crystals',amount:3,award:'ember'}}]));
   await api('/news/claim','POST',{id:'stable-gift'},A);
   await api('/news/claim','POST',{id:'stable-gift'},A,400);
   assert.equal((await api('/order','GET',null,A)).wallet.crystals,3);
+  assert.ok((await api('/me','GET',null,A)).collection.includes('ember'));
   await writeFile(news,JSON.stringify([{id:'maintenance-test',type:'maintenance',title:'Тест',body:'Проверка',date:new Date(stamp-2000),start:new Date(stamp-1000),end:new Date(stamp+60000),priority:3}]));
   assert.equal((await api('/status')).interruption.id,'maintenance-test');
   assert.equal((await api('/news')).length,1);
