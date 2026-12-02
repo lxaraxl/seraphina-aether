@@ -1,0 +1,69 @@
+.aether-menu {min-height:min(850px,100svh);display:grid;align-items:center;position:relative;overflow:hidden;isolation:isolate;background:#0b1229;color:#edf2ff}
+.aether-art,.aether-mist,.aether-sparks {position:absolute;inset:0;pointer-events:none;z-index:-1}
+.aether-art {background-position:center;background-size:cover;transform:scale(1.025) translate(var(--scene-x,0),var(--scene-y,0));transition:transform .65s ease-out}
+.aether-menu:after {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#090e23f5 0%,#090f23b5 30%,transparent 78%),linear-gradient(0deg,#101428,transparent 32%)}
+.aether-mist {inset:50% -20% -15%;background:radial-gradient(ellipse at 60% 70%,#b5baff59,transparent 60%);filter:blur(18px);animation:aether-drift 12s ease-in-out infinite alternate}
+.aether-sparks {background:radial-gradient(circle at 54% 26%,#f2dfff 0 1px,transparent 3px),radial-gradient(circle at 76% 74%,#badaff 0 1px,transparent 3px),radial-gradient(circle at 42% 60%,#e0c3ff 0 1px,transparent 3px),radial-gradient(ellipse at 62% 43%,#9f68fd40,transparent 25%);animation:aether-pulse 5s ease-in-out infinite alternate}
+.aether-copy {padding:clamp(24px,7vw,120px);max-width:740px;animation:aether-enter .6s ease-out both}
+.aether-copy h1 {font-size:clamp(56px,8.5vw,142px);line-height:.84;text-align:left;color:#eef1ff;margin:20px 0 30px;text-shadow:0 6px 26px #02061b}
+.aether-mark {letter-spacing:.32em;font:bold 13px system-ui;color:#c4caff}
+.aether-tagline {font-size:clamp(17px,2.1vw,25px);max-width:27ch}
+.aether-actions,.aether-dock,.aether-preferences,.aether-controls {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.aether-actions button,.aether-dock button,#aetherDialog button,.aether-preferences button {min-height:44px;background:linear-gradient(#292d53,#161930);border:1px solid #818bb7;color:#f0f3ff;box-shadow:none;margin:0}
+.aether-actions .aether-primary {background:linear-gradient(#d9e3ff,#a6b1ee);color:#18203f;font-weight:bold}
+.aether-dock {justify-content:center;margin:15px 0}
+#aetherStatus,#aetherStage,#aetherTip,#aetherNotice {font:14px/1.5 system-ui;color:#d0d6ed}
+#aetherProgress {appearance:none;height:6px;max-width:340px}
+#aetherProgress::-webkit-progress-bar {background:#323653}
+#aetherProgress::-webkit-progress-value {background:linear-gradient(90deg,#7774cc,#e1e9ff);box-shadow:0 0 9px #dadeff}
+#aetherDialog {width:min(calc(100% - 24px),1000px);max-height:90dvh;padding:clamp(14px,3vw,32px);border:1px solid #8997ce;color:#edf1ff;background:linear-gradient(140deg,#252c53,#11152d);box-shadow:0 24px 90px #020619;border-radius:8px;overflow:auto}
+#aetherDialog::backdrop {background:#080b1bdc}
+#aetherDialog>header {display:flex;justify-content:space-between;align-items:center;gap:12px}
+#aetherDialog h2,#aetherDialog h3 {color:#ebefff}
+#aetherDialog summary {cursor:pointer;padding:10px 0}
+.aether-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px;margin:12px 0}
+.aether-card {padding:14px;border:1px solid #596592;background:#141a36;border-radius:4px;overflow-wrap:anywhere}
+.aether-card h3 {margin-top:0}
+.aether-card img {width:100%;aspect-ratio:3/2;object-fit:cover}
+.aether-form {display:grid;gap:12px;max-width:540px;margin-block:14px}
+.aether-form label {display:grid;gap:5px}
+.aether-form input,.aether-form textarea,.aether-form select {font:16px system-ui;color:#f0f3ff;background:#11162e;border:1px solid #7180af;border-radius:4px;padding:10px;width:100%;min-width:0}
+.aether-form input[type=checkbox] {width:auto;justify-self:start}
+.aether-room {position:relative;overflow:hidden;isolation:isolate;display:grid;align-content:end;min-height:clamp(230px,48vw,560px);background:#161b39 center/cover;padding:20px;border:1px solid #7885bb}
+.aether-room:before {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#080d23,transparent 70%)}
+.aether-room:after {content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 45% 45%,#bbc1ff44,transparent 46%);animation:aether-pulse 4s infinite alternate}
+.aether-zone {position:absolute;color:#f7ecff;text-shadow:0 0 15px #ae8eff;font-size:clamp(25px,5vw,58px);animation:aether-pulse 3s infinite alternate}
+.aether-room h3,.aether-room p {margin:4px 0}
+.aether-profile {display:flex;gap:24px;flex-wrap:wrap;align-items:center;padding:20px;background:#1a2243}
+.aether-profile[data-background="1"] {background:radial-gradient(at top left,#684b87,#151932)}
+.aether-profile[data-background="2"] {background:radial-gradient(at top left,#345a74,#111f39)}
+.aether-frame {width:128px;height:128px;padding:7px;display:grid;place-items:center;border:4px double #b8c2e0;overflow:hidden;border-radius:14px}
+.aether-frame img {width:100%;height:100%;object-fit:cover;object-position:top}
+.aether-frame[data-frame=heart] {border-radius:50%;border-color:#a6f3ff;box-shadow:0 0 22px #55caff;animation:aether-pulse 2s infinite alternate}
+.aether-frame[data-frame=moon] {border-radius:55% 25%;border-color:#d6a9ff}
+.aether-frame[data-frame=gold] {border:8px ridge #e0b955;border-radius:28% 28% 4px 4px}
+.aether-frame[data-frame=crimson] {border:6px groove #fa7fa5;border-radius:40% 4px}
+.aether-frame[data-frame=eternity] {border:8px double #d0c0ff;border-radius:38%;box-shadow:0 0 24px #a06bff;animation:aether-pulse 2s infinite alternate}
+.aether-award {animation:aether-enter .5s ease-out both;border-color:#cdd5ff}
+.aether-preferences input {accent-color:#b5bbff}
+:where(.aether-menu,#aetherDialog,.aether-dock) :focus-visible {outline:3px solid #d5f2ff;outline-offset:3px}
+@keyframes aether-enter {from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes aether-drift {to{transform:translateX(12%) translateY(-10%)}}
+@keyframes aether-pulse {from{opacity:.64}to{opacity:1}}
+.aether-lite :is(.aether-sparks,.aether-mist) {display:none}
+.aether-lite :is(.aether-art,.aether-copy,.aether-zone,.aether-frame,.aether-room:after) {animation:none!important;transition:none!important;transform:none}
+@media (max-width:620px) {.aether-art{background-position:66% center}.aether-menu:after{background:linear-gradient(0deg,#090e23 10%,#090e23a0 60%,#090e2330)}.aether-menu{align-items:end;min-height: min(760px,94svh)}.aether-actions button{padding:9px}.aether-copy h1{font-size:clamp(48px,13vw,80px)}}
+@media (prefers-reduced-motion:reduce) {:is(.aether-menu,#aetherDialog) *,:is(.aether-menu,#aetherDialog) *:after {animation:none!important;transition:none!important;transform:none}}
+.aether-runes {font-size:clamp(28px,6vw,54px);color:#e7d0ff;letter-spacing:.1em;text-shadow:0 0 16px #a77eff}
+#aetherDialog button[aria-pressed=true] {color:#141932;background:#cbd5ff;border-color:#fff}
+.aether-hair,.aether-cape,.aether-aura {position:absolute;inset:0;background:inherit}
+.aether-hair {clip-path:polygon(83% 13%,99% 12%,100% 37%,91% 34%,84% 28%);animation:aether-hair 4.2s ease-in-out infinite alternate}
+.aether-cape {clip-path:polygon(91% 34%,100% 36%,100% 76%,93% 68%,88% 49%);animation:aether-cape 7s ease-in-out infinite alternate}
+.aether-aura {background:radial-gradient(ellipse at 75% 31%,#ccddff50,transparent 11%),radial-gradient(ellipse at 60% 83%,#8363ff68,transparent 13%);mix-blend-mode:screen;animation:aether-pulse 2.4s ease-in-out infinite alternate}
+@keyframes aether-hair {to{transform:translate(1px,-1.5px) skewY(-.1deg)}}
+@keyframes aether-cape {to{transform:translateY(2.5px)}}
+.aether-zone img {display:block;width:clamp(34px,6vw,78px);height:auto;max-height:70px;object-fit:contain}
+#aetherDialog .aether-zone {padding:4px;background:#141a3699;border-radius:4px}
+.aether-card img {object-fit:contain;background:#11162d}
+@media (max-width:620px) {.aether-hair,.aether-cape,.aether-aura {display:none}}
+.aether-lite :is(.aether-hair,.aether-cape,.aether-aura) {display:none}

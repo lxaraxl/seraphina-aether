@@ -71,7 +71,7 @@ const {chromium} = require('playwright');
     assert.equal(await page.locator('#resultTitle').textContent(),'Поражение');
     assert.equal(await page.evaluate(() => p.gold),432);
     await page.getByRole('button',{name:'Вернуться к кампании'}).click();
-    await page.getByRole('button',{name:'Настройки'}).click();
+    await page.locator('#gameNav').getByRole('button',{name:'Настройки'}).click();
     const file = page.locator('#saveFile');
     await file.setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')});
     await page.getByRole('status').filter({hasText:'отсутствуют'}).waitFor();
