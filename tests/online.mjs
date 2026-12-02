@@ -129,12 +129,15 @@ try {
       await page.route('**/src/online-config.mjs',route=>route.fulfill({contentType:'text/javascript',body:'export const apiOrigin='+JSON.stringify(base)}));
       await page.goto(process.env.GAME_URL);
       await page.getByText('Сервер доступен · v0.14.0').waitFor();
+      await page.locator('#gameApp').waitFor({state:'hidden'});
       await page.getByRole('button',{name:'Войти',exact:true}).click();
       const dlg=page.getByRole('dialog');
       await dlg.getByLabel('Логин, внутренний адрес или email').fill('Knight77');
       await dlg.getByLabel('Пароль',{exact:true}).fill(password);
       await dlg.locator('form').getByRole('button',{name:'Вход в Эфир'}).click();
       await dlg.getByText('Две версии прогресса').waitFor();
+      await page.locator('#gameApp').waitFor({state:'visible'});
+      await page.locator('#aetherMenu').waitFor({state:'hidden'});
       page.once('dialog',dialog=>dialog.accept());
       await dlg.getByRole('button',{name:'Загрузить облачную копию'}).click();
       await dlg.getByRole('button',{name:'Отправить прогресс в облако'}).waitFor();
@@ -144,6 +147,11 @@ try {
       await dlg.getByText('Серебряный круг',{exact:false}).first().waitFor();
       await dlg.getByRole('button',{name:'В Цитадель'}).click();
       await dlg.getByRole('button',{name:'Знамя полумесяца'}).waitFor();
+      await page.keyboard.press('Escape');
+      await page.getByRole('button',{name:'Аккаунт',exact:true}).click();
+      await dlg.getByRole('button',{name:'Выйти',exact:true}).click();
+      await page.locator('#aetherMenu').waitFor({state:'visible'});
+      await page.locator('#gameApp').waitFor({state:'hidden'});
     } finally {await browser.close();}
   }
   const stamp=Date.now();

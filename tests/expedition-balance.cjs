@@ -7,6 +7,7 @@ const {chromium} = require('playwright');
     const page = await browser.newPage();
     await page.addInitScript(() => { window.requestAnimationFrame = () => 0; });
     await page.goto(process.env.GAME_URL || 'http://127.0.0.1:3000/');
+    await page.getByRole('button',{name:'Играть гостем',exact:true}).click();
     const result = await page.evaluate(seed => {
       // Advance the actual browser battle clock directly. Rendering and writes are bypassed
       // so this can cover the entire campaign quickly without changing combat rules.

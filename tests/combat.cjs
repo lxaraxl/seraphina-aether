@@ -18,6 +18,7 @@ const {chromium} = require('playwright');
   try {
     await page.addInitScript(() => {Math.random = () => .5});
     await page.goto(process.env.GAME_URL || 'http://127.0.0.1:3000/');
+    await page.getByRole('button',{name:'Играть гостем',exact:true}).click();
     const begin = async (chapter = 0) => {
       if (!await page.locator('#legacyCampaign').evaluate(el => el.open)) await page.locator('#legacyCampaign summary').click();
       await page.locator('#chapters button').nth(chapter).click();
